@@ -233,6 +233,12 @@ input {
   image-rendering: pixelated;
 }
 
+/* com sticker ou video, os dedos mexem na midia em vez de rolar a pagina */
+.previa.mexivel {
+  touch-action: none;
+  cursor: grab;
+}
+
 /* ---------- Cenas salvas ---------- */
 
 .lista-cenas {

@@ -1,13 +1,14 @@
-import { nomeDaCena, type Cena } from '../lib/cena'
+import type { CenaSalva } from '../lib/armazenamento'
+import { nomeDaCena } from '../lib/cena'
 import { Botao } from './Botao'
 import { Janela } from './Janela'
 
 interface Props {
-  cenas: Cena[]
+  cenas: CenaSalva[]
   atualId: string | null
   aoSalvar: () => void
   aoNova: () => void
-  aoAbrir: (cena: Cena) => void
+  aoAbrir: (cena: CenaSalva) => void
   aoApagar: (id: string) => void
 }
 
@@ -25,7 +26,7 @@ export function MinhasCenas({ cenas, atualId, aoSalvar, aoNova, aoAbrir, aoApaga
               <Botao className="esticado" marcado={cena.id === atualId} onClick={() => aoAbrir(cena)}>
                 {nomeDaCena(cena)}
               </Botao>
-              <Botao aria-label="Apagar cena" onClick={() => cena.id && aoApagar(cena.id)}>
+              <Botao aria-label="Apagar cena" onClick={() => aoApagar(cena.id)}>
                 X
               </Botao>
             </li>

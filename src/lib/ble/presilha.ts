@@ -1,18 +1,28 @@
 // Conexao com a presilha pelo Web Bluetooth.
 // Funciona no Chrome (Android e computador) e, no iPhone, no app Bluefy.
-import { montarPacotes, NOME_DA_PLACA, TIPO, UUID } from './protocolo'
+import { crc32 } from './crc32'
+import { montarPacotes, NOME_DA_PLACA, PEDACO, RESULTADO, TIPO, UUID } from './protocolo'
 
 // Erro com mensagem pronta para mostrar na tela.
 export class ErroPresilha extends Error {}
+
+export type AoProgresso = (fracao: number) => void
 
 export function temBluetooth(): boolean {
   return typeof navigator !== 'undefined' && 'bluetooth' in navigator
 }
 
+const esperarMs = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
 export class Presilha {
   private aparelho: BluetoothDevice | null = null
   private canal: BluetoothRemoteGATTCharacteristic | null = null
   private canalBateria: BluetoothRemoteGATTCharacteristic | null = null
+  private canalResultado: BluetoothRemoteGATTCharacteristic | null = null
+  // Sticker ou video que a placa ja tem (ela guarda so um dos dois)
+  private ultimaMidia: string | null = null
+  // Comeca tentando o envio rapido; se o celular nao aguentar, usa o seguro
+  private rapidoFunciona = true
 
   // Avisado quando a conexao cai.
   private readonly aoDesconectar: () => void
@@ -48,6 +58,8 @@ export class Presilha {
     aparelho.addEventListener('gattserverdisconnected', () => {
       this.canal = null
       this.canalBateria = null
+      this.canalResultado = null
+      this.ultimaMidia = null
       this.aoDesconectar()
     })
     await this.reconectar()
@@ -62,6 +74,7 @@ export class Presilha {
       const servico = await servidor.getPrimaryService(UUID.servico)
       this.canal = await servico.getCharacteristic(UUID.canal)
       this.canalBateria = await servico.getCharacteristic(UUID.bateria).catch(() => null)
+      this.canalResultado = await servico.getCharacteristic(UUID.resultado).catch(() => null)
     } catch {
       this.canal = null
       throw new ErroPresilha('Não consegui conectar. A presilha está ligada e perto?')
@@ -84,18 +97,90 @@ export class Presilha {
 
   async enviarCena(cena: object): Promise<void> {
     const dados = new TextEncoder().encode(JSON.stringify(cena))
-    await this.enviar(TIPO.cena, dados)
+    await this.enviarPacotes(montarPacotes(TIPO.cena, dados, PEDACO.seguro), false)
   }
 
-  private async enviar(tipo: number, dados: Uint8Array): Promise<void> {
+  async enviarSticker(dados: Uint8Array, chave: string, aoProgresso?: AoProgresso) {
+    const marca = `img|${chave}`
+    if (marca === this.ultimaMidia && this.conectada) return
+    this.ultimaMidia = null
+    await this.enviarPacotes(montarPacotes(TIPO.sticker, dados, PEDACO.seguro), false, aoProgresso)
+    this.ultimaMidia = marca
+  }
+
+  // Envia o video. A placa confere se chegou inteiro e responde.
+  async enviarVideo(dados: Uint8Array, chave: string, aoProgresso?: AoProgresso) {
+    const marca = `vid|${chave}`
+    if (marca === this.ultimaMidia && this.conectada) return
+    this.ultimaMidia = null
+    if (!this.conectada) await this.reconectar()
+    if (!this.canalResultado) {
+      throw new ErroPresilha('A presilha está com um programa antigo. Regrave a placa.')
+    }
+
+    const conferencia = crc32(dados)
+    let resposta: number | null = null
+    if (this.rapidoFunciona) {
+      try {
+        await this.enviarPacotes(montarPacotes(TIPO.video, dados, PEDACO.rapido, conferencia), true, aoProgresso)
+        resposta = await this.lerResultado()
+      } catch {
+        resposta = null
+      }
+      if (resposta !== RESULTADO.ok && resposta !== RESULTADO.semEspaco) {
+        this.rapidoFunciona = false // tenta de novo do jeito seguro
+        resposta = null
+      }
+    }
+    if (resposta === null) {
+      await this.enviarPacotes(montarPacotes(TIPO.video, dados, PEDACO.seguro, conferencia), false, aoProgresso)
+      resposta = await this.lerResultado()
+    }
+
+    if (resposta === RESULTADO.semEspaco) {
+      throw new ErroPresilha('O vídeo não cabe na presilha. Deixe ele menor.')
+    }
+    if (resposta !== RESULTADO.ok) {
+      throw new ErroPresilha('O vídeo chegou com defeito. Tente de novo.')
+    }
+    this.ultimaMidia = marca
+  }
+
+  // Resposta da placa ao ultimo envio (espera ela terminar de gravar).
+  private async lerResultado(): Promise<number | null> {
+    const canal = this.canalResultado
+    if (!canal) return null
+    for (let i = 0; i < 10; i++) {
+      try {
+        const valor = (await canal.readValue()).getUint8(0)
+        if (valor !== RESULTADO.recebendo) return valor
+      } catch {
+        return null
+      }
+      await esperarMs(300)
+    }
+    return null
+  }
+
+  private async enviarPacotes(
+    pacotes: Uint8Array<ArrayBuffer>[],
+    rapido: boolean,
+    aoProgresso?: AoProgresso,
+  ): Promise<void> {
     if (!this.conectada) await this.reconectar()
     const canal = this.canal
     if (!canal) throw new ErroPresilha('A presilha não está conectada.')
     try {
-      for (const pacote of montarPacotes(tipo, dados)) {
-        await canal.writeValueWithResponse(pacote)
+      for (const [i, pacote] of pacotes.entries()) {
+        // Comeco e fim sempre com confirmacao; os dados podem ir no modo rapido
+        const dado = i > 0 && i < pacotes.length - 1
+        if (rapido && dado) await canal.writeValueWithoutResponse(pacote)
+        else await canal.writeValueWithResponse(pacote)
+        if (aoProgresso && i % 8 === 0) aoProgresso(i / pacotes.length)
       }
-    } catch {
+      aoProgresso?.(1)
+    } catch (erro) {
+      if (rapido) throw erro // quem chamou tenta do jeito seguro
       throw new ErroPresilha('A conexão caiu no meio do envio. Tente de novo.')
     }
   }

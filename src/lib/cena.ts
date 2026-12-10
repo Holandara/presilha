@@ -1,5 +1,5 @@
-// O que aparece na presilha: texto, cores e animacao.
-// As regras aqui sao as mesmas do firmware e do app Android.
+// O que aparece na presilha: texto, cores, animacao e (opcional) um sticker
+// ou um video. As regras aqui sao as mesmas do firmware e do app Android.
 
 export const TELA = { largura: 240, altura: 135 } as const
 
@@ -9,6 +9,15 @@ export const PISCA = { acesoMs: 500, apagadoMs: 300 } as const
 export type Fonte = 'pixel' | 'normal'
 export type Rolagem = 'none' | 'scroll_left' | 'scroll_right' | 'scroll_up' | 'scroll_down'
 export type Piscar = 'none' | 'text' | 'bg' | 'all'
+
+// Sticker (1 quadro) ou video (varios quadros). A placa guarda um ou outro.
+export interface Midia {
+  id: string // muda a cada midia nova (para saber se precisa reenviar)
+  tipo: 'imagem' | 'video'
+  quadros: ImageBitmap[] // para desenhar
+  arquivos: Blob[] // para salvar no navegador
+  msPorQuadro: number
+}
 
 export interface Cena {
   id: string | null // so tem id depois de salva
@@ -20,6 +29,16 @@ export interface Cena {
   rolagem: Rolagem
   velocidade: number // pixels por segundo
   piscar: Piscar
+  midia: Midia | null
+  // Ajuste da midia: centro, altura (antes de girar) e giro em radianos
+  midiaX: number
+  midiaY: number
+  midiaAltura: number
+  midiaGiro: number
+}
+
+export function novoIdDeMidia(): string {
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 }
 
 export function cenaNova(): Cena {
@@ -33,24 +52,41 @@ export function cenaNova(): Cena {
     rolagem: 'scroll_left',
     velocidade: 60,
     piscar: 'none',
+    midia: null,
+    midiaX: TELA.largura / 2,
+    midiaY: TELA.altura / 2,
+    midiaAltura: 100,
+    midiaGiro: 0,
   }
 }
 
-// Formato que a placa recebe por Bluetooth.
-export function cenaParaPlaca(cena: Cena, virado: boolean) {
+// Formato que a placa recebe por Bluetooth. [caixa] e a parte da midia que
+// aparece na tela (calculada em midia.ts).
+export function cenaParaPlaca(
+  cena: Cena,
+  virado: boolean,
+  caixa: { x: number; y: number; w: number; h: number } | null,
+) {
+  const camadas: object[] = []
+  if (cena.midia && caixa) {
+    camadas.push(
+      cena.midia.tipo === 'video'
+        ? { type: 'video', x: caixa.x, y: caixa.y }
+        : { type: 'image', x: caixa.x, y: caixa.y, w: caixa.w, h: caixa.h },
+    )
+  }
+  camadas.push({
+    type: 'text',
+    value: cena.texto,
+    size: cena.tamanho,
+    color: cena.corTexto.toUpperCase(),
+    font: cena.fonte,
+  })
   return {
     v: 1,
     flip: virado,
     bg: cena.corFundo.toUpperCase(),
-    layers: [
-      {
-        type: 'text',
-        value: cena.texto,
-        size: cena.tamanho,
-        color: cena.corTexto.toUpperCase(),
-        font: cena.fonte,
-      },
-    ],
+    layers: camadas,
     anim: {
       mode: cena.rolagem,
       speed: cena.velocidade,
@@ -62,7 +98,7 @@ export function cenaParaPlaca(cena: Cena, virado: boolean) {
 }
 
 // Nome curto para a lista de cenas salvas.
-export function nomeDaCena(cena: Cena): string {
+export function nomeDaCena(cena: Pick<Cena, 'texto'>): string {
   const texto = cena.texto.trim()
   if (!texto) return 'SEM TEXTO'
   return texto.length > 14 ? `${texto.slice(0, 14)}...` : texto

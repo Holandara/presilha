@@ -1,5 +1,7 @@
-// Desenha a cena num canvas 240x135, como a placa desenha.
+// Desenha a cena num canvas 240x135, como a placa desenha:
+// fundo, depois sticker ou video, depois o texto.
 import { PISCA, TELA, type Cena } from './cena'
+import { pintarMidia, quadroNoTempo } from './midia'
 
 // Familias declaradas em styles/global.css
 const FAMILIA = { pixel: 'PressStart2P', normal: 'Lato' } as const
@@ -27,6 +29,8 @@ export function desenharCena(ctx: CanvasRenderingContext2D, cena: Cena, ms: numb
 
   ctx.fillStyle = apagaTudo || apagaFundo ? '#000000' : cena.corFundo
   ctx.fillRect(0, 0, TELA.largura, TELA.altura)
+
+  if (cena.midia && !apagaTudo) pintarMidia(ctx, cena, quadroNoTempo(cena.midia, ms))
 
   if (apagaTudo || apagaTexto || !cena.texto) return
 

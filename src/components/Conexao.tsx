@@ -7,6 +7,7 @@ const TEXTO: Record<EstadoConexao, string> = {
   desconectada: 'DESCONECTADA',
   conectando: 'CONECTANDO...',
   conectada: 'CONECTADA',
+  preparando: 'CONECTADA',
   enviando: 'ENVIANDO...',
 }
 

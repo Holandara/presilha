@@ -1,5 +1,9 @@
 // Guarda no navegador as cenas salvas, as cores criadas e o lado da cabeca.
+// O sticker ou video de cada cena fica a parte, em midiaSalva.ts.
 import type { Cena } from './cena'
+
+// Cena como fica guardada: sem a midia, so com a marca de que ela existe.
+export type CenaSalva = Omit<Cena, 'midia' | 'id'> & { id: string; temMidia: boolean }
 
 const CHAVE = {
   cenas: 'presilha:cenas',
@@ -25,8 +29,8 @@ function gravar(chave: string, valor: unknown): void {
 }
 
 export const armazenamento = {
-  lerCenas: () => ler<Cena[]>(CHAVE.cenas, []),
-  gravarCenas: (cenas: Cena[]) => gravar(CHAVE.cenas, cenas),
+  lerCenas: () => ler<CenaSalva[]>(CHAVE.cenas, []),
+  gravarCenas: (cenas: CenaSalva[]) => gravar(CHAVE.cenas, cenas),
   lerCores: () => ler<string[]>(CHAVE.cores, []),
   gravarCores: (cores: string[]) => gravar(CHAVE.cores, cores),
   lerVirado: () => ler<boolean>(CHAVE.virado, false),
