@@ -1,0 +1,9 @@
+# Configuracao do Netlify. Se o repositorio for o projeto inteiro
+# (com firmware/ e app/), defina "Base directory" como presilha-web
+# nas configuracoes do site.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"

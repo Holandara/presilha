@@ -1,0 +1,264 @@
+/* Fontes: as mesmas da placa (Press Start 2P e Lato Bold, licenca OFL) */
+@font-face {
+  font-family: 'PressStart2P';
+  src: url('/fonts/PressStart2P.woff2') format('woff2');
+  font-display: block;
+}
+@font-face {
+  font-family: 'Lato';
+  src: url('/fonts/Lato-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: block;
+}
+
+:root {
+  --tinta: #3a2242; /* contorno e texto */
+  --creme: #fbebd0;
+  --rosa: #f76fa8;
+  --verde: #5dbdb3;
+  --azul: #6f8fe8;
+  --amarelo: #f6cb52;
+  --ceu-a: #f9a9d4;
+  --ceu-b: #a9a6f7;
+  --borda: 3px solid var(--tinta);
+  --sombra: 4px 4px 0 var(--tinta);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+}
+
+body {
+  min-height: 100vh;
+  font-family: 'PressStart2P', monospace;
+  font-size: 10px;
+  line-height: 1.6;
+  color: var(--tinta);
+  /* grade clarinha sobre o degrade */
+  background:
+    repeating-linear-gradient(0deg, #ffffff40 0 1px, transparent 1px 24px),
+    repeating-linear-gradient(90deg, #ffffff40 0 1px, transparent 1px 24px),
+    linear-gradient(135deg, var(--ceu-a), var(--ceu-b));
+  background-attachment: fixed;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+.pagina {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 16px 20px 40px 16px;
+  display: grid;
+  gap: 20px;
+}
+
+.topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.topo h1 {
+  margin: 0;
+  font-size: 16px;
+}
+
+/* ---------- Janela ---------- */
+
+.janela {
+  background: var(--creme);
+  border: var(--borda);
+  box-shadow: var(--sombra);
+}
+
+.janela-barra {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: var(--borda);
+}
+
+.janela-titulo {
+  flex: 1;
+}
+
+.janela-enfeite {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.quadradinho {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--tinta);
+}
+
+.barra-verde { background: var(--verde); }
+.barra-rosa { background: var(--rosa); }
+.barra-azul { background: var(--azul); }
+.barra-amarelo { background: var(--amarelo); }
+
+.janela-conteudo {
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+}
+
+.janela-conteudo.sem-espaco {
+  padding: 0;
+}
+
+/* ---------- Controles ---------- */
+
+.fileira {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fileira.centro {
+  align-items: center;
+}
+
+.botao {
+  padding: 10px;
+  background: var(--creme);
+  border: var(--borda);
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.botao.marcado {
+  background: var(--rosa);
+}
+
+.botao.grande {
+  width: 100%;
+  padding: 16px;
+  font-size: 14px;
+  background: var(--rosa);
+  box-shadow: var(--sombra);
+}
+
+.botao:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.botao.esticado {
+  flex: 1;
+  text-align: left;
+}
+
+.campo {
+  width: 100%;
+  padding: 12px;
+  font-size: 12px;
+  background: #fff;
+  border: var(--borda);
+  border-radius: 0;
+  outline: none;
+}
+
+.campo:focus {
+  border-color: var(--rosa);
+}
+
+.numero {
+  width: 48px;
+  text-align: center;
+  font-size: 14px;
+}
+
+.estado {
+  flex: 1;
+}
+
+.dica {
+  margin: 0;
+  font-size: 9px;
+}
+
+/* ---------- Cores ---------- */
+
+.cor {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 2px solid var(--tinta);
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.cor.marcada {
+  border: 5px solid var(--rosa);
+}
+
+.cor.mais {
+  display: grid;
+  place-items: center;
+  background: var(--creme);
+  font-size: 12px;
+}
+
+/* o seletor do navegador fica invisivel por cima do "+" */
+.cor.mais input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* ---------- Previa ---------- */
+
+.previa {
+  display: block;
+  width: 100%;
+  aspect-ratio: 240 / 135;
+  background: #000;
+  image-rendering: pixelated;
+}
+
+/* ---------- Cenas salvas ---------- */
+
+.lista-cenas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.lista-cenas li {
+  display: flex;
+  gap: 8px;
+}
+
+/* ---------- Aviso ---------- */
+
+.aviso {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  max-width: 488px;
+  margin: 0 auto;
+  padding: 12px;
+  background: var(--amarelo);
+  border: var(--borda);
+  box-shadow: var(--sombra);
+}
